@@ -53,13 +53,32 @@ def calculate_psi(reference, current, bins=10, epsilon=1e-6):
     psi_values = (cur_pct - ref_pct) * np.log(cur_pct / ref_pct)
 
     return float(np.sum(psi_values))
-def prepare_psi_features(df, config):
+def prepare_psi_features(df, config, apply_cleaning=True):
     """
     Prepare the six numerical features for PSI analysis.
-    Applies relevant cleaning operations from the project.
+
+    apply_cleaning=True  -> raw, messy data (train.csv): apply the project's
+                            cleaning (Mall months->years, 9999 sentinel).
+    apply_cleaning=False -> data that is already clean (later.csv): only
+                            convert the columns to numbers. Re-applying the
+                            cleaning would wrongly divide Mall ages by 12.
     """
 
     out = df.copy(deep=True)
+
+    features = [
+        "battery_start_pct",
+        "session_minutes",
+        "charger_kw",
+        "temp_c",
+        "vehicle_age_yr",
+        "queue_before",
+    ]
+
+    if not apply_cleaning:
+        for feature in features:
+            out[feature] = pd.to_numeric(out[feature], errors="coerce")
+        return out[features]
 
     # Clean categories
     out = clean_categories(out)
@@ -115,7 +134,10 @@ def run_psi_analysis(reference_path, current_path, config, bins=10):
 
     # Prepare the numerical features
     reference_features = prepare_psi_features(reference_df, config)
-    current_features = prepare_psi_features(current_df, config)
+    # later.csv is already clean, so it must NOT be cleaned again
+    current_features = prepare_psi_features(
+        current_df, config, apply_cleaning=False
+    )
 
     # Calculate PSI for each feature
     psi_results = {}
