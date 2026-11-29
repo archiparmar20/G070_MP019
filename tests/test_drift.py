@@ -58,6 +58,13 @@ def _frame(n=300, seed=0, shift=None):
     return df
 
 
+def _train_like(seed=0, n=300):
+    """Like the real train.csv: Mall vehicle age is recorded in months."""
+    df = _frame(n=n, seed=seed)
+    df.loc[df.station_type == "Mall", "vehicle_age_yr"] *= 12
+    return df
+
+
 # ---------- identical and similar distributions ----------
 
 def test_identical_distributions_give_zero():
@@ -195,8 +202,8 @@ def test_prepare_converts_mall_age_from_months():
 
 
 def test_run_analysis_returns_six_sorted_features(tmp_path):
-    _frame(seed=1).to_csv(tmp_path / "ref.csv", index=False)
-    _frame(seed=2).to_csv(tmp_path / "cur.csv", index=False)
+    _train_like(seed=1).to_csv(tmp_path / "ref.csv", index=False)  # raw train (months)
+    _frame(seed=2).to_csv(tmp_path / "cur.csv", index=False)       # clean later (years)
     results, most = run_psi_analysis(tmp_path / "ref.csv", tmp_path / "cur.csv", CONFIG)
     assert sorted(results["feature"]) == sorted(FEATURES)
     assert results["psi"].is_monotonic_decreasing
@@ -223,21 +230,31 @@ def test_each_feature_is_detected_when_it_drifts(tmp_path, feature, shift):
     assert results.set_index("feature").loc[feature, "psi"] > 0.25
 
 
-# ---------- known issue found during validation ----------
+# ---------- Mall age: cleaning must apply to train only (fixed in PR #18) ----------
 
-@pytest.mark.xfail(
-    reason="prepare_psi_features divides Mall vehicle_age_yr by 12 for later.csv "
-           "too, but later.csv is already clean (years). See reports/drift_validation.md.",
-    strict=False,
-)
 def test_clean_current_data_is_not_converted_again(tmp_path):
-    ref = _frame(seed=1)
-    cur = _frame(seed=2)  # same distribution, already in years
-    ref.loc[ref.station_type == "Mall", "vehicle_age_yr"] *= 12  # train has months for Mall
+    ref = _train_like(seed=1)  # months for Mall
+    cur = _frame(seed=2)       # already in years, same distribution
     ref.to_csv(tmp_path / "ref.csv", index=False)
     cur.to_csv(tmp_path / "cur.csv", index=False)
     results, _ = run_psi_analysis(tmp_path / "ref.csv", tmp_path / "cur.csv", CONFIG)
     assert results.set_index("feature").loc["vehicle_age_yr", "psi"] < 0.1
+
+
+def test_apply_cleaning_false_leaves_mall_age_alone():
+    df = _frame(n=4)
+    df["station_type"] = "Mall"
+    df["vehicle_age_yr"] = [24.0, 36.0, 48.0, 60.0]
+    out = prepare_psi_features(df, CONFIG, apply_cleaning=False)
+    assert out["vehicle_age_yr"].tolist() == [24.0, 36.0, 48.0, 60.0]
+
+
+def test_apply_cleaning_false_still_converts_to_numbers():
+    df = _frame(n=3)
+    df["charger_kw"] = ["30.5", "x", "40"]
+    out = prepare_psi_features(df, CONFIG, apply_cleaning=False)
+    assert list(out.columns) == FEATURES
+    assert out["charger_kw"].iloc[0] == 30.5 and np.isnan(out["charger_kw"].iloc[1])
 
 
 # ---------- real data (skipped when the CSVs are not present) ----------
@@ -260,3 +277,9 @@ def test_real_data_has_all_six_finite_values():
     results, _ = run_psi_analysis(TRAIN, LATER, CONFIG)
     assert len(results) == 6
     assert np.isfinite(results["psi"]).all() and (results["psi"] >= 0).all()
+
+
+@needs_data
+def test_real_data_vehicle_age_shows_low_drift():
+    results, _ = run_psi_analysis(TRAIN, LATER, CONFIG)
+    assert results.set_index("feature").loc["vehicle_age_yr", "psi"] == pytest.approx(0.0389, abs=1e-3)
