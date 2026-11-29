@@ -44,14 +44,14 @@ tracking:
   champion_version: 1
 
 monitoring:
-  psi:                     # cleaned train.csv vs later.csv, 10 bins
-    battery_start_pct: null
-    session_minutes: null
-    charger_kw: null
-    temp_c: null
-    vehicle_age_yr: null
-    queue_before: null
-  most_drifted_feature: null
+  psi:
+    battery_start_pct: 0.030288
+    session_minutes: 0.038762
+    charger_kw: 5.332376
+    temp_c: 0.044724
+    vehicle_age_yr: 0.038909
+    queue_before: 0.050759
+  most_drifted_feature: charger_kw
   mae_by_group:            # v1 on later.csv, per value of station_type
     'Mall': null
     'Highway': null
