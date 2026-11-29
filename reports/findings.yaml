@@ -41,7 +41,7 @@ tracking:
   experiment_name: mp019-energy-kwh-regression
   best_run_id: 6a7636fb4fee41e98420375dd443cbbe
   registered_model_name: mp019-energy-predictor
-  champion_version: 1
+  champion_version: 2
 
 monitoring:
   psi:
@@ -52,11 +52,11 @@ monitoring:
     vehicle_age_yr: 0.038909
     queue_before: 0.050759
   most_drifted_feature: charger_kw
-  mae_by_group:            # v1 on later.csv, per value of station_type
-    'Mall': null
-    'Highway': null
-    'Residential': null
-  worst_served_group: null
-  mae_v1_on_check: null    # v1 on the last 30% of later.csv (by date)
-  mae_v2_on_check: null    # v2 on the same rows
-  decision: null           # promote or keep
+  mae_by_group:
+    'Mall': 5.7977
+    'Highway': 5.2520
+    'Residential': 18.6537
+  worst_served_group: Residential
+  mae_v1_on_check: 10.751424
+  mae_v2_on_check: 5.183353
+  decision: promote
