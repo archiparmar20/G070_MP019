@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+venv
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+data/
+*.csv
+*.parquet
+mlruns/
+models/*
+!models/model.joblib
